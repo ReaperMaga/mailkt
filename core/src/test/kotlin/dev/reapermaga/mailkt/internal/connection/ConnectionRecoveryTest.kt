@@ -85,7 +85,7 @@ class ConnectionRecoveryTest {
             if (calls++ == 0) kotlinx.coroutines.CompletableDeferred<FakeConnection>().await() else FakeConnection()
         }
         m.reportFailure(1, RecoveryReason.SOCKET)
-        m.await { it == MailboxState.Connected && m.currentGeneration == 2L }
+        m.awaitConnected(generation = 2)
         m.close()
     }
 }

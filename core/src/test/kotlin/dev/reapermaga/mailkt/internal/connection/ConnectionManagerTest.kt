@@ -63,7 +63,7 @@ class ConnectionManagerTest {
         val m = openManager(factory)
         val first = factory.created[0]
         m.reportFailure(1, RecoveryReason.SOCKET)
-        m.await { it == MailboxState.Connected && m.currentGeneration == 2L }
+        m.awaitConnected(generation = 2)
         assertEquals(1, first.closes.get())
         assertEquals(0, factory.created[1].closes.get())
         m.close()
@@ -80,7 +80,7 @@ class ConnectionManagerTest {
         repeat(5) { m.reportFailure(1, RecoveryReason.NETWORK) }
         m.await { it is MailboxState.Reconnecting }
         gate.complete(Unit)
-        m.await { it == MailboxState.Connected && m.currentGeneration == 2L }
+        m.awaitConnected(generation = 2)
         assertEquals(2, factory.attempts.get())
         m.close()
     }
@@ -90,7 +90,7 @@ class ConnectionManagerTest {
         val factory = FakeFactory()
         val m = openManager(factory)
         m.reportFailure(1, RecoveryReason.SOCKET)
-        m.await { it == MailboxState.Connected && m.currentGeneration == 2L }
+        m.awaitConnected(generation = 2)
         m.reportFailure(1, RecoveryReason.SOCKET)
         assertEquals(MailboxState.Connected, m.state.value)
         assertEquals(2, factory.attempts.get())
@@ -106,7 +106,7 @@ class ConnectionManagerTest {
             m.withConnection { throw IOException("dropped") }
         }
         assertEquals(RecoveryReason.NETWORK, e.recovery)
-        m.await { it == MailboxState.Connected && m.currentGeneration == 2L }
+        m.awaitConnected(generation = 2)
         m.close()
     }
 
@@ -142,7 +142,7 @@ class ConnectionManagerTest {
         val m = openManager(factory, delayer)
         factory.created[0].onNoop = { throw SocketException("dead") }
         delayer.tick()
-        m.await { it == MailboxState.Connected && m.currentGeneration == 2L }
+        m.awaitConnected(generation = 2)
         factory.created[1].onNoop = { throw MailException.AuthenticationRequired() }
         delayer.tick()
         m.await { it == MailboxState.AuthenticationRequired }
@@ -191,7 +191,7 @@ class ConnectionManagerTest {
         val a = openManager(fa, id = testId("a"))
         val b = openManager(fb, id = testId("b"))
         b.reportFailure(1, RecoveryReason.SOCKET)
-        b.await { it == MailboxState.Connected && b.currentGeneration == 2L }
+        b.awaitConnected(generation = 2)
         a.close()
         assertEquals(MailboxState.Connected, b.state.value)
         assertEquals(1, a.currentGeneration)

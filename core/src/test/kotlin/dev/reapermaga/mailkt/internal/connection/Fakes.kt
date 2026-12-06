@@ -11,6 +11,7 @@ import dev.reapermaga.mailkt.model.FolderPath
 import dev.reapermaga.mailkt.model.MailboxId
 import dev.reapermaga.mailkt.model.MailboxState
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
@@ -71,6 +72,14 @@ internal fun testId(name: String = "a") = MailboxId("test", "$name@example.com")
 
 internal suspend fun ConnectionManager.await(predicate: (MailboxState) -> Boolean): MailboxState =
     withTimeout(5_000.milliseconds) { state.first(predicate) }
+
+/**
+ * Waits until generation [generation] is connected. Polled, not collected: a StateFlow skips a Connected equal to the
+ * one a collector already saw, so a recovery that passes through Reconnecting before the collector resumes would never
+ * wake [await] for the new generation.
+ */
+internal suspend fun ConnectionManager.awaitConnected(generation: Long) =
+    withTimeout(5_000.milliseconds) { while (state.value != MailboxState.Connected || currentGeneration != generation) delay(10) }
 
 internal suspend fun openManager(
     factory: FakeFactory,
