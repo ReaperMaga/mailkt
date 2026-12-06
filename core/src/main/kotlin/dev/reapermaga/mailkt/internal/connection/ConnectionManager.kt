@@ -178,6 +178,15 @@ internal class ConnectionManager private constructor(
 
     private suspend fun runRecovery(reason: RecoveryReason, old: TransportConnection?) {
         var oldClosed = false
+
+        // The obsolete connection is closed before the terminal state is published, so whoever reacts to Failed or
+        // AuthenticationRequired never finds it still open.
+        suspend fun end(terminal: MailboxState) {
+            oldClosed = true
+            closeQuietly(old)
+            finish(terminal)
+        }
+
         try {
             var attempt = 1
             while (true) {
@@ -192,17 +201,17 @@ internal class ConnectionManager private constructor(
                 }
                 log.debug("recovery.attempt.failed", "attempt" to attempt, "failureType" to failure.javaClass.simpleName)
                 when (val c = RecoveryClassifier.classify(failure)) {
-                    FailureClass.Authentication -> return finish(MailboxState.AuthenticationRequired)
+                    FailureClass.Authentication -> return end(MailboxState.AuthenticationRequired)
                     is FailureClass.Recoverable -> {
                         if (attempt >= policy.maxReconnectAttempts) {
                             log.warn("recovery.exhausted", failure, "attempt" to attempt, "reason" to c.reason)
-                            return finish(MailboxState.Failed(RecoveryClassifier.toMailException(failure), true))
+                            return end(MailboxState.Failed(RecoveryClassifier.toMailException(failure), true))
                         }
                         val wait = policy.backoff(attempt, random.nextDouble())
                         delayer.delay(wait.inWholeMilliseconds)
                         attempt++
                     }
-                    else -> return finish(MailboxState.Failed(RecoveryClassifier.toMailException(failure), false))
+                    else -> return end(MailboxState.Failed(RecoveryClassifier.toMailException(failure), false))
                 }
             }
         } finally {
