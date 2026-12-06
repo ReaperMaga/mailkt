@@ -21,6 +21,13 @@ data class MessageEnvelope(
     val headers: Map<String, List<String>> = emptyMap(),
     val threadId: String? = null,
 ) {
+    /**
+     * Whether mail transport delivered the message: every hop adds a `Received` header, so a draft, wherever it is
+     * stored, has none. Unlike [MessageFlags.draft] it does not depend on the server flagging drafts. Only meaningful
+     * for envelopes fetched from a server, which always request the header.
+     */
+    val delivered: Boolean get() = !headers["Received"].isNullOrEmpty()
+
     override fun toString(): String = "MessageEnvelope(location=$location)"
 }
 

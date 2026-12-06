@@ -100,6 +100,7 @@ data class MessageFlags(
 | `advertisedSize` | `Long?` | RFC822 size reported by the server. |
 | `headers` | `Map<String, List<String>>` | Selected headers. |
 | `threadId` | `String?` | Provider thread ID where available. |
+| `delivered` | `Boolean` (computed) | Whether mail transport delivered the message (it has a `Received` header). False for drafts, also where the server does not flag them `\Draft`. |
 
 ### MessageQuery
 

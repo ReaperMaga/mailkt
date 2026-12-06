@@ -10,9 +10,13 @@ import jakarta.mail.internet.MimeUtility
 
 /** Maps a fetched IMAP message header set to a [MessageEnvelope]. Reads metadata only, never content. */
 internal object EnvelopeMapper {
-    /** Header names requested with every envelope fetch (also exposed via [MessageEnvelope.headers]). */
+    /**
+     * Header names requested with every envelope fetch (also exposed via [MessageEnvelope.headers]). `Received` backs
+     * [MessageEnvelope.delivered]: a server may store a draft without the `\Draft` flag.
+     */
     val HEADERS = listOf(
         "Message-ID", "In-Reply-To", "References", "Content-Type", "List-Id", "Return-Path", "Auto-Submitted", "Precedence",
+        "Received",
     )
     private val ID = Regex("<[^<>\\s]+>")
 

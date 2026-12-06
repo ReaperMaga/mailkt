@@ -98,6 +98,16 @@ class AngusMimeTest {
         assertEquals(f, EnvelopeMapper.flags(EnvelopeMapper.toJakarta(f)))
     }
 
+    @Test fun `a received message is delivered and an unflagged draft is not`() {
+        val draft = AngusMimeBuilder.build(draft()).raw
+        val received = "Received: from mx.example.com by imap.example.com; Mon, 7 Dec 2026 01:00:00 +0000\r\n".toByteArray() + draft
+
+        assertTrue(EnvelopeMapper.map(mime(received), loc).delivered)
+        val unsent = EnvelopeMapper.map(mime(draft), loc)
+        assertFalse(unsent.delivered)
+        assertFalse(unsent.flags.draft)
+    }
+
     @Test fun `properties enforce TLS verification, XOAUTH2 only and non-marking reads`() {
         val imap = AngusProperties.imap(ImapEndpoint("imap.example.com"))
         assertEquals("true", imap.getProperty("mail.imap.ssl.checkserveridentity"))
